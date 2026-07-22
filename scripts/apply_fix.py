@@ -55,7 +55,13 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 def patch_extension(text: str) -> str:
     if MARKER in text:
-        return text
+        if '"workbench.action.increaseViewWidth"' in text:
+            return text
+        old_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,150));for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.decreaseViewWidth")'
+        new_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})'
+        if old_layout in text:
+            return text.replace(old_layout, new_layout, 1)
+        raise RuntimeError("An unknown version of the fixed-layout patch is present")
     text = replace_once(
         text,
         "async initPreview({sourceUri:A,document:t,webviewPanel:r,cursorLine:n,viewOptions:i,inputStringOverride:a}){let s=m8(),o,u=this.getPreviews(A);",
@@ -83,7 +89,7 @@ def patch_extension(text: str) -> str:
     text = replace_once(
         text,
         "}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}}closeAllPreviews(A){",
-        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}codexCreatedSinglePreviewPanel&&codexSourceViewColumn&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,150));for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.decreaseViewWidth")}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)}closeAllPreviews(A){',
+        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}codexCreatedSinglePreviewPanel&&codexSourceViewColumn&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)}closeAllPreviews(A){',
         "auto-lock-and-resize",
     )
     return text
