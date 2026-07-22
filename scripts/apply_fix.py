@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the fixed Markdown Preview Enhanced two-column layout patch."""
+"""Install the fixed Markdown Preview Enhanced two-group layout patch."""
 
 from __future__ import annotations
 
@@ -53,16 +53,24 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
     return text.replace(old, new, 1)
 
 
-def patch_extension(text: str) -> str:
+def patch_extension(text: str, orientation: int = 0) -> str:
+    if orientation not in (0, 1):
+        raise ValueError("orientation must be 0 (horizontal) or 1 (vertical)")
     if MARKER in text:
+        text = re.sub(
+            r'("vscode\.setEditorLayout"\s*,\s*\{\s*orientation\s*:\s*)[01](\s*,\s*groups\s*:\s*\[\s*\{\s*size\s*:\s*0?\.28\s*\}\s*,\s*\{\s*size\s*:\s*0?\.72\s*\}\s*\]\s*,?\s*\})',
+            rf'\g<1>{orientation}\g<2>',
+            text,
+            count=1,
+        )
         old_focusless_layout = 'o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup")'
         focused_layout = 'o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup")'
         text = text.replace(old_focusless_layout, focused_layout, 1)
         old_relative_resize = 'for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})'
-        explicit_layout = 'await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})'
+        explicit_layout = f'await ps.window.showTextDocument(t,{{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{{orientation:{orientation},groups:[{{size:.28}},{{size:.72}}]}})'
         text = text.replace(old_relative_resize, explicit_layout, 1)
         old_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,150));for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.decreaseViewWidth")'
-        new_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})'
+        new_layout = f'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{{orientation:{orientation},groups:[{{size:.28}},{{size:.72}}]}})'
         if old_layout in text:
             text = text.replace(old_layout, new_layout, 1)
         text = text.replace(
@@ -76,12 +84,14 @@ def patch_extension(text: str) -> str:
             1,
         )
         old_every_switch = 's===Wp.SinglePreview&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)'
-        guarded_every_switch = 's===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))'
+        guarded_every_switch = f's===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{{try{{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{{orientation:{orientation},groups:[{{size:.28}},{{size:.72}}]}})}}catch(h){{console.error("Failed to restore Markdown preview layout",h)}}finally{{setTimeout(()=>{{this.codexLayoutApplying=!1}},500)}}}},250))'
         text = text.replace(old_every_switch, guarded_every_switch, 1)
         if (
             '"vscode.setEditorLayout"' in text
             and '"workbench.action.focusSecondEditorGroup"' in text
-            and "codexSourceViewColumn=ps.ViewColumn.One" in text
+            and re.search(
+                r"codexSourceViewColumn\s*=\s*ps\.ViewColumn\.One", text
+            )
             and "codexLayoutApplying" in text
         ):
             return text
@@ -113,7 +123,7 @@ def patch_extension(text: str) -> str:
     text = replace_once(
         text,
         "}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}}closeAllPreviews(A){",
-        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}s===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))}closeAllPreviews(A){',
+        f'}}catch(h){{ps.window.showErrorMessage(String(h)),console.error(h)}}s===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{{try{{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{{orientation:{orientation},groups:[{{size:.28}},{{size:.72}}]}})}}catch(h){{console.error("Failed to restore Markdown preview layout",h)}}finally{{setTimeout(()=>{{this.codexLayoutApplying=!1}},500)}}}},250))}}closeAllPreviews(A){{',
         "auto-lock-and-resize",
     )
     return text
@@ -178,13 +188,20 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--extension", type=Path, help="Path to MPE extension.js")
     parser.add_argument("--settings", type=Path, help="Path to VS Code settings.json")
+    parser.add_argument(
+        "--layout",
+        choices=("horizontal", "vertical"),
+        default="horizontal",
+        help="Place preview to the right (horizontal) or below (vertical)",
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     ext = args.extension or extension_path()
     settings = args.settings or settings_path()
     original_ext = ext.read_text(encoding="utf-8")
-    patched_ext = patch_extension(original_ext)
+    orientation = 1 if args.layout == "vertical" else 0
+    patched_ext = patch_extension(original_ext, orientation)
     check_javascript(patched_ext)
     original_settings = settings.read_text(encoding="utf-8") if settings.exists() else "{}\n"
     patched_settings = patch_settings(original_settings)
