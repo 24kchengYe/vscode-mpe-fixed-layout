@@ -1,4 +1,4 @@
 interface:
   display_name: "VS Code Markdown 固定预览布局"
-  short_description: "固定 Markdown Enhanced Preview 左窄右宽布局"
-  default_prompt: "Use $vscode-mpe-fixed-layout to configure VS Code Markdown Preview Enhanced with a locked, narrow-source and wide-preview layout."
+  short_description: "固定 Markdown 预览比例并在 UI 中切换横竖布局"
+  default_prompt: "Use $vscode-mpe-fixed-layout to configure VS Code Markdown Preview Enhanced with a locked 28/72 source-preview layout and UI controls for switching left/right or top/bottom."

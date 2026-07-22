@@ -1,0 +1,54 @@
+{
+  "name": "markdown-preview-layout-switcher",
+  "displayName": "Markdown Preview Layout Switcher",
+  "description": "Switch the fixed Markdown Preview Enhanced layout between left/right and top/bottom.",
+  "publisher": "codex-local",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:codexMarkdownPreview.toggleLayout",
+    "onCommand:codexMarkdownPreview.horizontal",
+    "onCommand:codexMarkdownPreview.vertical"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "codexMarkdownPreview.toggleLayout",
+        "title": "Markdown：切换左右/上下预览布局"
+      },
+      {
+        "command": "codexMarkdownPreview.horizontal",
+        "title": "Markdown：使用左右预览布局"
+      },
+      {
+        "command": "codexMarkdownPreview.vertical",
+        "title": "Markdown：使用上下预览布局"
+      }
+    ],
+    "configuration": {
+      "title": "Markdown Preview Fixed Layout",
+      "properties": {
+        "codexMarkdownPreview.layout": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ],
+          "enumDescriptions": [
+            "源码在左、预览在右",
+            "源码在上、预览在下"
+          ],
+          "default": "horizontal",
+          "description": "固定 Markdown 预览的分栏方向。"
+        }
+      }
+    }
+  }
+}
