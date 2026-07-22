@@ -55,8 +55,14 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 def patch_extension(text: str) -> str:
     if MARKER in text:
+        old_focusless_layout = 'o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup")'
+        focused_layout = 'o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup")'
+        text = text.replace(old_focusless_layout, focused_layout, 1)
+        old_relative_resize = 'for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})'
+        explicit_layout = 'await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})'
+        text = text.replace(old_relative_resize, explicit_layout, 1)
         old_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,150));for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.decreaseViewWidth")'
-        new_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})'
+        new_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})'
         if old_layout in text:
             text = text.replace(old_layout, new_layout, 1)
         text = text.replace(
@@ -70,10 +76,11 @@ def patch_extension(text: str) -> str:
             1,
         )
         old_every_switch = 's===Wp.SinglePreview&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)'
-        guarded_every_switch = 's===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))'
+        guarded_every_switch = 's===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))'
         text = text.replace(old_every_switch, guarded_every_switch, 1)
         if (
-            '"workbench.action.increaseViewWidth"' in text
+            '"vscode.setEditorLayout"' in text
+            and '"workbench.action.focusSecondEditorGroup"' in text
             and "codexSourceViewColumn=ps.ViewColumn.One" in text
             and "codexLayoutApplying" in text
         ):
@@ -106,7 +113,7 @@ def patch_extension(text: str) -> str:
     text = replace_once(
         text,
         "}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}}closeAllPreviews(A){",
-        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}s===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))}closeAllPreviews(A){',
+        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}s===Wp.SinglePreview&&!this.codexLayoutApplying&&(this.codexLayoutApplying=!0,setTimeout(async()=>{try{if(ks.singlePreviewPanel!==o)return;o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.focusSecondEditorGroup"),await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,100)),await ps.commands.executeCommand("vscode.setEditorLayout",{orientation:0,groups:[{size:.28},{size:.72}]})}catch(h){console.error("Failed to restore Markdown preview layout",h)}finally{setTimeout(()=>{this.codexLayoutApplying=!1},500)}},250))}closeAllPreviews(A){',
         "auto-lock-and-resize",
     )
     return text
