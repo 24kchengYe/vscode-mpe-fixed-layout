@@ -55,17 +55,31 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 
 def patch_extension(text: str) -> str:
     if MARKER in text:
-        if '"workbench.action.increaseViewWidth"' in text:
-            return text
         old_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup"),await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0}),await new Promise(h=>setTimeout(h,150));for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.decreaseViewWidth")'
         new_layout = 'await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})'
         if old_layout in text:
-            return text.replace(old_layout, new_layout, 1)
+            text = text.replace(old_layout, new_layout, 1)
+        text = text.replace(
+            "codexSourceViewColumn=ps.window.visibleTextEditors.find(h=>h.document.uri.fsPath===A.fsPath)?.viewColumn",
+            "codexSourceViewColumn=ps.ViewColumn.One",
+            1,
+        )
+        text = text.replace(
+            "codexCreatedSinglePreviewPanel&&codexSourceViewColumn&&setTimeout",
+            "s===Wp.SinglePreview&&setTimeout",
+            1,
+        )
+        if (
+            '"workbench.action.increaseViewWidth"' in text
+            and "codexSourceViewColumn=ps.ViewColumn.One" in text
+            and "s===Wp.SinglePreview&&setTimeout" in text
+        ):
+            return text
         raise RuntimeError("An unknown version of the fixed-layout patch is present")
     text = replace_once(
         text,
         "async initPreview({sourceUri:A,document:t,webviewPanel:r,cursorLine:n,viewOptions:i,inputStringOverride:a}){let s=m8(),o,u=this.getPreviews(A);",
-        "async initPreview({sourceUri:A,document:t,webviewPanel:r,cursorLine:n,viewOptions:i,inputStringOverride:a}){let s=m8(),o,u=this.getPreviews(A),codexSourceViewColumn=ps.window.visibleTextEditors.find(h=>h.document.uri.fsPath===A.fsPath)?.viewColumn,codexCreatedSinglePreviewPanel=!1;",
+        "async initPreview({sourceUri:A,document:t,webviewPanel:r,cursorLine:n,viewOptions:i,inputStringOverride:a}){let s=m8(),o,u=this.getPreviews(A),codexSourceViewColumn=ps.ViewColumn.One,codexCreatedSinglePreviewPanel=!1;",
         "init-preview",
     )
     text = replace_once(
@@ -89,7 +103,7 @@ def patch_extension(text: str) -> str:
     text = replace_once(
         text,
         "}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}}closeAllPreviews(A){",
-        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}codexCreatedSinglePreviewPanel&&codexSourceViewColumn&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)}closeAllPreviews(A){',
+        '}catch(h){ps.window.showErrorMessage(String(h)),console.error(h)}s===Wp.SinglePreview&&setTimeout(async()=>{if(ks.singlePreviewPanel!==o)return;try{o.reveal(o.viewColumn??i,!1),await new Promise(h=>setTimeout(h,250)),await ps.commands.executeCommand("workbench.action.lockEditorGroup");for(let h=0;h<3;h++)await ps.commands.executeCommand("workbench.action.increaseViewWidth");await ps.window.showTextDocument(t,{viewColumn:codexSourceViewColumn,preserveFocus:!1,preview:!0})}catch(h){console.error("Failed to restore Markdown preview layout",h)}},250)}closeAllPreviews(A){',
         "auto-lock-and-resize",
     )
     return text

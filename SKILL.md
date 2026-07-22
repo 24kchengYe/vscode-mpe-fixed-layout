@@ -5,7 +5,7 @@ description: Configure and repair VS Code Markdown Preview Enhanced so Markdown 
 
 # VS Code Markdown Preview Enhanced fixed layout
 
-Install an idempotent local patch for Markdown Preview Enhanced 0.8.30. Preserve one Webview across folders; automatically lock every newly created preview group, return focus to the source group, and shrink the source column.
+Install an idempotent local patch for Markdown Preview Enhanced 0.8.30. Preserve one Webview across folders; on every Markdown switch, lock and widen the preview group, return the source to the first group, and keep the source column narrow.
 
 ## Workflow
 
